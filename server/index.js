@@ -7,9 +7,10 @@ import { api } from "./routes.js";
 import { errorHandler, httpError } from "./errors.js";
 import { auth } from "./auth.js";
 import { users } from "./user-routes.js";
+import { analytics } from "./analytics.js";
 import { checkJwtSecret } from "./session.js";
 
-const port = Number(process.env.PORT || 3008);
+const port = Number(process.env.PORT || 3009);
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("PORT должен быть от 1 до 65535.");
 checkJwtSecret();
 const origins = (process.env.APP_ORIGINS || `http://127.0.0.1:${port},http://localhost:${port}`).split(",").map((origin) => origin.trim());
@@ -31,6 +32,7 @@ app.use("/api", (req, res, next) => {
 app.use(express.json({ limit: "32kb" }));
 app.use("/api/auth", auth);
 app.use("/api/users", users);
+app.use("/api/analytics", analytics);
 app.use("/api", api);
 app.use(express.static(publicDir));
 app.get(/.*/, (req, res) => res.sendFile(path.join(publicDir, "index.html")));
