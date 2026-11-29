@@ -6,6 +6,7 @@ import { entitySlices } from "../store/store.js";
 import { useLookups } from "../hooks/useLookups.js";
 import { FormField } from "../components/FormField.jsx";
 import { Notice } from "../components/Notice.jsx";
+import { OrdersTable } from "../components/OrdersTable.jsx";
 import { validateFilters } from "../validation.js";
 
 export function EntityList({ resource }) {
@@ -66,6 +67,18 @@ export function EntityList({ resource }) {
     } catch { /* Сообщение сервера хранится в Redux и выводится ниже. */ }
   }
 
+  function renderActions(record) {
+    return (
+      <div className="row-actions">
+        <Link to={`/${resource}/${record.id}`} state={{ returnTo }}>Подробнее</Link>
+        {isAdmin && <>
+          <Link to={`/${resource}/${record.id}/edit`} state={{ returnTo }}>Изменить</Link>
+          <button className="text-button danger" disabled={state.saving || state.loading} onClick={() => removeRecord(record)} type="button">Удалить</button>
+        </>}
+      </div>
+    );
+  }
+
   return (
     <section>
       <div className="page-heading">
@@ -97,32 +110,33 @@ export function EntityList({ resource }) {
       <div className="list-toolbar"><p className="result-count" role="status">{state.loading ? "Загрузка…" : `Найдено записей: ${state.total}`}</p>
         <label className="page-size">На странице <select value={params.pageSize} onChange={(event) => changeParams({ ...params, pageSize: event.target.value, page: "1" })}><option value="5">5</option><option value="10">10</option><option value="20">20</option></select></label>
       </div>
-      <div className="panel table-panel" aria-busy={state.loading}>
-        <div className="table-scroll">
-          <table>
-            <thead><tr><th scope="col">№</th>{config.columns.map((column) => <th key={column.label} scope="col">{column.label}</th>)}<th scope="col">Действия</th></tr></thead>
-            <tbody>
-              {state.items.map((record) => <tr key={record.id}>
-                <td>{record.id}</td>
-                {config.columns.map((column) => <td key={column.label}>{column.value(record)}</td>)}
-                <td><div className="row-actions">
-                  <Link to={`/${resource}/${record.id}`} state={{ returnTo }}>Подробнее</Link>
-                  {isAdmin && <>
-                    <Link to={`/${resource}/${record.id}/edit`} state={{ returnTo }}>Изменить</Link>
-                    <button className="text-button danger" disabled={state.saving || state.loading} onClick={() => removeRecord(record)} type="button">Удалить</button>
-                  </>}
-                </div></td>
-              </tr>)}
-            </tbody>
-          </table>
-        </div>
-        {!state.loading && state.items.length === 0 && <p className="empty-message">Записей не найдено. Измените условия поиска или добавьте запись.</p>}
-      </div>
-      <nav className="pagination" aria-label="Страницы списка">
-        <button className="button button-secondary" disabled={state.loading || Number(params.page) <= 1} onClick={() => changeParams({ ...params, page: String(Number(params.page) - 1) })}>Назад</button>
-        <span>Страница {params.page} из {state.totalPages}</span>
-        <button className="button button-secondary" disabled={state.loading || Number(params.page) >= state.totalPages} onClick={() => changeParams({ ...params, page: String(Number(params.page) + 1) })}>Далее</button>
-      </nav>
+      {resource === "orders" ? (
+        <OrdersTable items={state.items} params={params} onQueryChange={changeParams}
+          totalPages={state.totalPages} loading={state.loading} renderActions={renderActions} />
+      ) : (
+        <>
+          <div className="panel table-panel" aria-busy={state.loading}>
+            <div className="table-scroll">
+              <table>
+                <thead><tr><th scope="col">№</th>{config.columns.map((column) => <th key={column.label} scope="col">{column.label}</th>)}<th scope="col">Действия</th></tr></thead>
+                <tbody>
+                  {state.items.map((record) => <tr key={record.id}>
+                    <td>{record.id}</td>
+                    {config.columns.map((column) => <td key={column.label}>{column.value(record)}</td>)}
+                    <td>{renderActions(record)}</td>
+                  </tr>)}
+                </tbody>
+              </table>
+            </div>
+            {!state.loading && state.items.length === 0 && <p className="empty-message">Записей не найдено. Измените условия поиска или добавьте запись.</p>}
+          </div>
+          <nav className="pagination" aria-label="Страницы списка">
+            <button className="button button-secondary" disabled={state.loading || Number(params.page) <= 1} onClick={() => changeParams({ ...params, page: String(Number(params.page) - 1) })}>Назад</button>
+            <span>Страница {params.page} из {state.totalPages}</span>
+            <button className="button button-secondary" disabled={state.loading || Number(params.page) >= state.totalPages} onClick={() => changeParams({ ...params, page: String(Number(params.page) + 1) })}>Далее</button>
+          </nav>
+        </>
+      )}
     </section>
   );
 }
