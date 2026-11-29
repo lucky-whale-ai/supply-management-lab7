@@ -2,9 +2,9 @@ import jwt from "jsonwebtoken";
 import { httpError } from "./errors.js";
 import { User } from "./user.js";
 
-const cookieName = "progress_lab8_session";
+const cookieName = "progress_lab9_session";
 const lifetime = 60 * 60;
-const claims = { issuer: "progress-lab8", audience: "progress-api" };
+const claims = { issuer: "progress-lab9", audience: "progress-api" };
 const cookie = {
   httpOnly: true, sameSite: "strict", secure: process.env.COOKIE_SECURE === "true", path: "/api",
 };

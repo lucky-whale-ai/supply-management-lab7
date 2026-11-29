@@ -18,6 +18,6 @@ module.exports = {
     port: 3000,
     hot: false,
     historyApiFallback: true,
-    proxy: [{ context: ["/api"], target: "http://127.0.0.1:3008" }],
+    proxy: [{ context: ["/api"], target: "http://127.0.0.1:3009" }],
   },
 };
