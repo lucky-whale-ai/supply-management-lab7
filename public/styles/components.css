@@ -38,3 +38,22 @@ tbody tr:hover { background: #f8fafb; }
 .shipment-positions span { color: var(--muted); font-size: .85rem; overflow-wrap: anywhere; }
 .empty-page { max-width: 640px; margin: 40px auto; text-align: center; padding: 50px 28px; }
 @media (max-width: 760px) { .panel { padding: 20px; } .table-panel { padding: 0; } .main-nav a { padding: 9px 10px; font-size: .85rem; } th, td { padding: 13px; } }
+.session-actions, .account-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+.session-actions a, .session-actions .text-button { color: #d9e5ec; }
+.session-actions a:hover, .session-actions .text-button:hover, .session-actions a.active { color: #fff; }
+.account-links { margin-top: 20px; }
+.credential-fields { display: grid; gap: 12px; margin-block: 16px; }
+.recovery-code { margin-block: 16px; }
+.recovery-code code {
+  display: block;
+  padding: 12px;
+  background: #f6f7fa;
+  border: 1px solid #d2d8e3;
+  overflow-wrap: anywhere;
+  user-select: all;
+}

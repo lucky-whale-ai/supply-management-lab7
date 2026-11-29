@@ -13,6 +13,7 @@ export function EntityList({ resource }) {
   const slice = entitySlices[resource];
   const dispatch = useDispatch();
   const state = useSelector((rootState) => rootState[resource]);
+  const isAdmin = useSelector((rootState) => rootState.session.user?.role === "admin");
   const { lookups, lookupError, lookupLoading } = useLookups(config.lookupResources);
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -69,7 +70,7 @@ export function EntityList({ resource }) {
     <section>
       <div className="page-heading">
         <div><p className="eyebrow">Поставка товаров</p><h1>{config.title}</h1><p className="page-description">{config.description}</p></div>
-        <Link className="button" to={`/${resource}/new`} state={{ returnTo }}>Добавить {config.singular}</Link>
+        {isAdmin && <Link className="button" to={`/${resource}/new`} state={{ returnTo }}>Добавить {config.singular}</Link>}
       </div>
       <Notice>{notice}</Notice>
       <Notice error>{state.error || lookupError || filterError}</Notice>
@@ -106,8 +107,10 @@ export function EntityList({ resource }) {
                 {config.columns.map((column) => <td key={column.label}>{column.value(record)}</td>)}
                 <td><div className="row-actions">
                   <Link to={`/${resource}/${record.id}`} state={{ returnTo }}>Подробнее</Link>
-                  <Link to={`/${resource}/${record.id}/edit`} state={{ returnTo }}>Изменить</Link>
-                  <button className="text-button danger" disabled={state.saving || state.loading} onClick={() => removeRecord(record)} type="button">Удалить</button>
+                  {isAdmin && <>
+                    <Link to={`/${resource}/${record.id}/edit`} state={{ returnTo }}>Изменить</Link>
+                    <button className="text-button danger" disabled={state.saving || state.loading} onClick={() => removeRecord(record)} type="button">Удалить</button>
+                  </>}
                 </div></td>
               </tr>)}
             </tbody>

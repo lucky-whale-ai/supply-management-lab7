@@ -4,7 +4,7 @@ export function FormField({ field, value, onChange, lookups = {}, error, prefix 
   const id = `${prefix}-${field.name}`;
   const common = {
     id, name: field.name, value: value ?? "", disabled,
-    required: field.required, maxLength: field.maxLength,
+    required: field.required, maxLength: field.maxLength, autoComplete: field.autoComplete,
     "aria-invalid": Boolean(error), "aria-describedby": error ? `${id}-error` : field.hint ? `${id}-hint` : undefined,
     onChange: (event) => onChange(field.name, event.target.value),
   };

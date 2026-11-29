@@ -15,6 +15,7 @@ export function EntityDetails({ resource }) {
   const config = entities[resource];
   const slice = entitySlices[resource];
   const state = useSelector((rootState) => rootState[resource]);
+  const isAdmin = useSelector((rootState) => rootState.session.user?.role === "admin");
   const record = state.current?.id === Number(id) ? state.current : null;
   const returnTo = location.state?.returnTo || `/${resource}`;
   const [positions, setPositions] = useState([]);
@@ -59,14 +60,14 @@ export function EntityDetails({ resource }) {
             <div>
               <h2>{record.name || record.number || record.contractNumber || "Сведения о позиции"}</h2>
               <dl className="details-list">{config.details.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value(record)}</dd></div>)}</dl>
-              <div className="form-actions"><Link className="button" to={`/${resource}/${id}/edit`} state={{ returnTo }}>Изменить</Link><button className="button button-danger" disabled={state.saving} onClick={removeRecord}>Удалить</button></div>
+              {isAdmin && <div className="form-actions"><Link className="button" to={`/${resource}/${id}/edit`} state={{ returnTo }}>Изменить</Link><button className="button button-danger" disabled={state.saving} onClick={removeRecord}>Удалить</button></div>}
             </div>
             <aside className="details-photo">
               {positionsLoading ? <p>Загрузка состава отгрузки…</p> : product ? <><ProductPhoto src={product.photo} name={product.name} /><p>{product.name}</p></> : <p className="photo-placeholder">В отгрузке пока нет товаров</p>}
             </aside>
           </div>
           {resource === "shipments" && <section className="panel shipment-content">
-            <div className="section-heading"><h2>Состав отгрузки</h2><Link to="/shipment-items/new" className="button button-secondary" state={{ returnTo: `/${resource}/${id}` }}>Добавить позицию</Link></div>
+            <div className="section-heading"><h2>Состав отгрузки</h2>{isAdmin && <Link to="/shipment-items/new" className="button button-secondary" state={{ returnTo: `/${resource}/${id}` }}>Добавить позицию</Link>}</div>
             {!positionsLoading && positions.length === 0 && <p>Позиций пока нет.</p>}
             <ul className="shipment-positions">{positions.map((position) => <li key={position.id}><Link to={`/shipment-items/${position.id}`} state={{ returnTo: `/${resource}/${id}` }}>{position.order?.product?.name || `Заказ №${position.orderId}`}</Link><span>{position.order?.contractNumber} · {position.order?.customerName}</span><strong>{position.quantity} шт.</strong></li>)}</ul>
           </section>}
