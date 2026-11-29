@@ -8,7 +8,8 @@
     "start": "node server/index.js",
     "build": "webpack --mode production",
     "dev:client": "webpack serve --mode development",
-    "db:seed": "node server/seed.js"
+    "db:seed": "node server/seed.js",
+    "db:admin": "node server/create-admin.js"
   },
   "engines": {
     "node": ">=22"
@@ -23,6 +24,8 @@
     "axios": "1.21.0",
     "dotenv": "18.0.9",
     "express": "5.3.0",
+    "express-rate-limit": "8.7.5",
+    "jsonwebtoken": "9.0.3",
     "pg": "8.23.1",
     "pg-hstore": "2.3.4",
     "react": "19.3.1",
