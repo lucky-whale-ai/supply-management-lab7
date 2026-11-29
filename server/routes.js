@@ -5,6 +5,7 @@ import { httpError } from "./errors.js";
 import { normalizeBody, positiveInteger } from "./validation.js";
 import { listOptions } from "./query.js";
 import { requireAdmin, requireUser } from "./session.js";
+import { maxShipmentItems } from "../shared/shipments.js";
 
 const orderInclude = [{ model: Product, as: "product" }];
 const itemInclude = [{ model: Shipment, as: "shipment" }, { model: Order, as: "order", include: orderInclude }];
@@ -66,14 +67,29 @@ async function checkReferences(references, values, transaction) {
 }
 
 async function createShipment(body) {
-  const { firstItem, ...fields } = body ?? {};
-  if (!firstItem) throw httpError(400, "Укажите первую позицию отгрузки.");
+  const { firstItem, items, ...fields } = body ?? {};
+  if (firstItem !== undefined && items !== undefined) {
+    throw httpError(400, "Передайте позиции в одном поле: items или firstItem.");
+  }
+  const list = items === undefined && firstItem ? [firstItem] : items;
+  if (!Array.isArray(list) || list.length < 1 || list.length > maxShipmentItems) {
+    throw httpError(400, `Укажите от 1 до ${maxShipmentItems} позиций отгрузки.`);
+  }
   const values = normalizeBody(fields, resources.shipments.fields);
-  const position = normalizeBody(firstItem, positionFields);
+  const positions = list.map((item) => normalizeBody(item, positionFields));
+  if (positions.some(({ orderId, quantity }) => orderId === null || quantity === null)) {
+    throw httpError(400, "Для каждой позиции укажите заказ и количество.");
+  }
+  const orderIds = new Set(positions.map(({ orderId }) => orderId));
+  if (orderIds.size !== positions.length) throw httpError(409, "Заказ уже добавлен в эту отгрузку.");
+
   return sequelize.transaction(async (transaction) => {
-    await checkReferences([["orderId", Order, "Заказ"]], position, transaction);
+    const count = await Order.count({ where: { id: [...orderIds] }, transaction });
+    if (count !== orderIds.size) throw httpError(409, "Заказ с таким ID не существует.");
     const shipment = await Shipment.create(values, { transaction });
-    await ShipmentItem.create({ ...position, shipmentId: shipment.id }, { transaction });
+    for (const position of positions) {
+      await ShipmentItem.create({ ...position, shipmentId: shipment.id }, { transaction });
+    }
     return requireRecord(resources.shipments, shipment.id, true, transaction);
   });
 }

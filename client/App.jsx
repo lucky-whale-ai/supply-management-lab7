@@ -10,6 +10,9 @@ import { NotFound } from "./pages/NotFound.jsx";
 import { AuthPage } from "./pages/AuthPage.jsx";
 import { Account } from "./pages/Account.jsx";
 import { Users } from "./pages/Users.jsx";
+import { Analytics } from "./pages/Analytics.jsx";
+import { OrderForm } from "./pages/OrderForm.jsx";
+import { ShipmentForm } from "./pages/ShipmentForm.jsx";
 import { Notice } from "./components/Notice.jsx";
 import { setSession } from "./store/session.js";
 
@@ -27,6 +30,7 @@ function RequireAdmin() {
 export function App() {
   const { user, checking } = useSelector((state) => state.session);
   const dispatch = useDispatch();
+  const location = useLocation();
   const navigate = useNavigate();
   const [sessionError, setSessionError] = useState("");
 
@@ -71,6 +75,7 @@ export function App() {
             {Object.entries(entities).map(([resource, config]) => (
               <NavLink key={resource} to={`/${resource}`}>{config.title}</NavLink>
             ))}
+            <NavLink to="/analytics">Аналитика</NavLink>
           </nav>}
           {user && <div className="session-actions">
             {user.role === "admin" && <NavLink to="/users">Пользователи</NavLink>}
@@ -83,11 +88,12 @@ export function App() {
         <Notice error>{sessionError}</Notice>
         {checking ? <p role="status">Проверка входа…</p> : <Routes>
           <Route path="/" element={<Navigate to="/products" replace />} />
-          <Route path="/login" element={user ? <Navigate to="/products" replace /> : <AuthPage key="login" kind="login" />} />
+          <Route path="/login" element={user ? <Navigate to={location.state?.returnTo || "/products"} replace /> : <AuthPage key="login" kind="login" />} />
           <Route path="/register" element={user ? <Navigate to="/products" replace /> : <AuthPage key="register" kind="register" />} />
           <Route path="/forgot-password" element={user ? <Navigate to="/account" replace /> : <AuthPage key="reset" kind="reset" />} />
           <Route element={<RequireUser />}>
             <Route path="/account" element={<Account />} />
+            <Route path="/analytics" element={<Analytics />} />
             {Object.keys(entities).map((resource) => (
               <Route key={resource}>
                 <Route path={`/${resource}`} element={<EntityList key={resource} resource={resource} />} />
@@ -96,10 +102,17 @@ export function App() {
             ))}
             <Route element={<RequireAdmin />}>
               <Route path="/users" element={<Users />} />
+              <Route path="/orders/new" element={<OrderForm key="order-new" />} />
+              <Route path="/orders/:id/edit" element={<OrderForm key="order-edit" />} />
+              <Route path="/shipments/new" element={<ShipmentForm />} />
               {Object.keys(entities).map((resource) => (
                 <Route key={resource}>
-                  <Route path={`/${resource}/new`} element={<EntityForm key={`${resource}-new`} resource={resource} />} />
-                  <Route path={`/${resource}/:id/edit`} element={<EntityForm key={`${resource}-edit`} resource={resource} />} />
+                  {!["orders", "shipments"].includes(resource) && (
+                    <Route path={`/${resource}/new`} element={<EntityForm key={`${resource}-new`} resource={resource} />} />
+                  )}
+                  {resource !== "orders" && (
+                    <Route path={`/${resource}/:id/edit`} element={<EntityForm key={`${resource}-edit`} resource={resource} />} />
+                  )}
                 </Route>
               ))}
             </Route>

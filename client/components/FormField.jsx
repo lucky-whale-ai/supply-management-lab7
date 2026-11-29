@@ -1,9 +1,9 @@
 import { optionLabel } from "../entities.js";
 
-export function FormField({ field, value, onChange, lookups = {}, error, prefix = "field", disabled = false }) {
+export function FormField({ field, value, onChange, onBlur, inputRef, lookups = {}, error, prefix = "field", disabled = false }) {
   const id = `${prefix}-${field.name}`;
   const common = {
-    id, name: field.name, value: value ?? "", disabled,
+    id, name: field.name, value: value ?? "", disabled, onBlur, ref: inputRef,
     required: field.required, maxLength: field.maxLength, autoComplete: field.autoComplete,
     "aria-invalid": Boolean(error), "aria-describedby": error ? `${id}-error` : field.hint ? `${id}-hint` : undefined,
     onChange: (event) => onChange(field.name, event.target.value),
