@@ -39,7 +39,7 @@ export function EntityDetails({ resource }) {
   }, [resource, id]);
 
   async function removeRecord() {
-    if (!window.confirm(`Удалить ${config.singular} №${id}?`)) return;
+    if (!window.confirm(`Удалить ${config.singular} №${id}?${config.deleteWarning || ""}`)) return;
     try {
       await dispatch(slice.remove(id)).unwrap();
       navigate(returnTo, { state: { notice: "Запись удалена." } });

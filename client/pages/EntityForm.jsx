@@ -8,9 +8,16 @@ import { FormField } from "../components/FormField.jsx";
 import { Notice } from "../components/Notice.jsx";
 import { validateDraft } from "../validation.js";
 
+const shipmentCreation = {
+  ...entities.shipments,
+  lookupResources: ["orders"],
+  fields: [...entities.shipments.fields, ...entities["shipment-items"].fields.filter((field) => field.name !== "shipmentId")],
+};
+
 export function EntityForm({ resource }) {
   const { id } = useParams();
-  const config = entities[resource];
+  const creatingShipment = resource === "shipments" && !id;
+  const config = creatingShipment ? shipmentCreation : entities[resource];
   const slice = entitySlices[resource];
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -44,8 +51,10 @@ export function EntityForm({ resource }) {
     setFieldErrors(errors);
     if (Object.keys(errors).length) return;
     const values = Object.fromEntries(Object.entries(draft).map(([name, value]) => [name, String(value).trim()]));
+    const { orderId, quantity, ...shipment } = values;
+    const payload = creatingShipment ? { ...shipment, firstItem: { orderId, quantity } } : values;
     try {
-      await dispatch(slice.save({ id, values })).unwrap();
+      await dispatch(slice.save({ id, values: payload })).unwrap();
       navigate(returnTo, { state: { notice: id ? "Изменения сохранены." : "Запись добавлена." } });
     } catch { /* При ошибке остаёмся в форме и сохраняем введённые данные. */ }
   }

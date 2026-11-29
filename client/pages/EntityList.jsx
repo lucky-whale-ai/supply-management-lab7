@@ -52,7 +52,7 @@ export function EntityList({ resource }) {
   }
 
   async function removeRecord(record) {
-    if (!window.confirm(`Удалить ${config.singular} №${record.id}?`)) return;
+    if (!window.confirm(`Удалить ${config.singular} №${record.id}?${config.deleteWarning || ""}`)) return;
     setNotice("");
     try {
       await dispatch(slice.remove(record.id)).unwrap();

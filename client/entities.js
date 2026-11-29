@@ -67,6 +67,7 @@ export const entities = {
   },
   shipments: {
     title: "Отгрузки", singular: "отгрузку", description: "Документы отгрузки и даты передачи товаров.",
+    deleteWarning: " Вместе с отгрузкой удалятся все её позиции.",
     lookupResources: [],
     fields: [
       { name: "number", label: "Номер отгрузки", required: true, maxLength: 40 },

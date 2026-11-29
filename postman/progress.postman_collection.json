@@ -23,6 +23,31 @@
   ],
   "item": [
     {
+      "name": "Сервер доступен",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/health"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Сервер готов\", () => pm.expect(pm.response.json()).to.eql({status: \"ok\"}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "Товары: список и пагинация",
       "request": {
         "method": "GET",
@@ -983,7 +1008,7 @@
       ]
     },
     {
-      "name": "Отгрузка: создание",
+      "name": "Отгрузка: создание с первой позицией",
       "request": {
         "method": "POST",
         "header": [
@@ -999,7 +1024,7 @@
         "url": "{{baseUrl}}/api/shipments",
         "body": {
           "mode": "raw",
-          "raw": "{\"number\": \"API-{{runTag}}\", \"shippedAt\": \"2026-11-05\", \"notes\": \"Проверка нескольких товаров\"}",
+          "raw": "{\"number\": \"API-{{runTag}}\", \"shippedAt\": \"2026-11-05\", \"notes\": \"Проверка нескольких товаров\", \"firstItem\": {\"orderId\": \"{{orderId}}\", \"quantity\": 20}}",
           "options": {
             "raw": {
               "language": "json"
@@ -1014,7 +1039,111 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"Статус 201\", () => pm.response.to.have.status(201));",
-              "pm.collectionVariables.set(\"shipmentId\", pm.response.json().id);"
+              "const shipment = pm.response.json();",
+              "pm.test(\"Сохранена одна позиция с нужным заказом\", () => { pm.expect(shipment.items.length).to.eql(1); pm.expect(shipment.items[0].orderId).to.eql(Number(pm.collectionVariables.get(\"orderId\"))); });",
+              "pm.collectionVariables.set(\"shipmentId\", shipment.id);",
+              "pm.collectionVariables.set(\"firstItemId\", shipment.items[0].id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Отгрузка: без первой позиции",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/shipments",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"number\": \"Пустая-{{runTag}}\", \"shippedAt\": \"2026-11-05\", \"notes\": \"Проверка нескольких товаров\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Статус 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Сообщение об ошибке\", () => pm.expect(pm.response.json().error).to.be.a(\"string\").and.not.empty);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Отгрузка: первая позиция без количества",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/shipments",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"number\": \"Откат-{{runTag}}\", \"shippedAt\": \"2026-11-05\", \"notes\": \"Проверка нескольких товаров\", \"firstItem\": {\"orderId\": \"{{orderId}}\"}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Статус 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Сообщение об ошибке\", () => pm.expect(pm.response.json().error).to.be.a(\"string\").and.not.empty);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Отгрузка: ошибка позиции откатывает создание",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/shipments?number=Откат-{{runTag}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Отгрузка не осталась в базе\", () => pm.expect(pm.response.json().total).to.eql(0));"
             ]
           }
         }
@@ -1149,7 +1278,7 @@
         "url": "{{baseUrl}}/api/shipments",
         "body": {
           "mode": "raw",
-          "raw": "{\"number\": \"API-{{runTag}}\", \"shippedAt\": \"2026-11-05\", \"notes\": \"Проверка нескольких товаров\"}",
+          "raw": "{\"number\": \"API-{{runTag}}\", \"shippedAt\": \"2026-11-05\", \"notes\": \"Проверка нескольких товаров\", \"firstItem\": {\"orderId\": \"{{orderId}}\", \"quantity\": 20}}",
           "options": {
             "raw": {
               "language": "json"
@@ -1187,7 +1316,7 @@
         "url": "{{baseUrl}}/api/shipments",
         "body": {
           "mode": "raw",
-          "raw": "{\"number\": \"API-{{runTag}}\", \"shippedAt\": \"2026-13-10\", \"notes\": \"Проверка нескольких товаров\"}",
+          "raw": "{\"number\": \"API-{{runTag}}\", \"shippedAt\": \"2026-13-10\", \"notes\": \"Проверка нескольких товаров\", \"firstItem\": {\"orderId\": \"{{orderId}}\", \"quantity\": 20}}",
           "options": {
             "raw": {
               "language": "json"
@@ -1203,6 +1332,44 @@
             "exec": [
               "pm.test(\"Статус 400\", () => pm.response.to.have.status(400));",
               "pm.test(\"Сообщение об ошибке\", () => pm.expect(pm.response.json().error).to.be.a(\"string\").and.not.empty);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Второй заказ для проверки состава",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/orders",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"customerName\": \"Проверочный заказчик {{runTag}}\", \"customerAddress\": \"г. Минск, ул. Заводская, 1\", \"customerPhone\": \"+375 29 123-45-67\", \"contractNumber\": \"API-2-{{runTag}}\", \"contractDate\": \"2026-11-01\", \"productId\": \"{{productId}}\", \"plannedQuantity\": 100}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Статус 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"secondOrderId\", pm.response.json().id);"
             ]
           }
         }
@@ -1225,7 +1392,7 @@
         "url": "{{baseUrl}}/api/shipment-items",
         "body": {
           "mode": "raw",
-          "raw": "{\"shipmentId\": \"{{shipmentId}}\", \"orderId\": \"{{orderId}}\", \"quantity\": 25}",
+          "raw": "{\"shipmentId\": \"{{shipmentId}}\", \"orderId\": \"{{secondOrderId}}\", \"quantity\": 25}",
           "options": {
             "raw": {
               "language": "json"
@@ -1288,7 +1455,7 @@
         "url": "{{baseUrl}}/api/shipment-items/{{itemId}}",
         "body": {
           "mode": "raw",
-          "raw": "{\"shipmentId\": \"{{shipmentId}}\", \"orderId\": \"{{orderId}}\", \"quantity\": 30}",
+          "raw": "{\"shipmentId\": \"{{shipmentId}}\", \"orderId\": \"{{secondOrderId}}\", \"quantity\": 30}",
           "options": {
             "raw": {
               "language": "json"
@@ -1344,7 +1511,7 @@
             "value": "application/json"
           }
         ],
-        "url": "{{baseUrl}}/api/shipment-items?shipmentId={{shipmentId}}&orderId={{orderId}}&minQuantity=25&maxQuantity=35&sort=quantity&order=desc"
+        "url": "{{baseUrl}}/api/shipment-items?shipmentId={{shipmentId}}&orderId={{secondOrderId}}&minQuantity=25&maxQuantity=35&sort=quantity&order=desc"
       },
       "event": [
         {
@@ -1376,7 +1543,7 @@
         "url": "{{baseUrl}}/api/shipment-items",
         "body": {
           "mode": "raw",
-          "raw": "{\"shipmentId\": \"{{shipmentId}}\", \"orderId\": \"{{orderId}}\", \"quantity\": 25}",
+          "raw": "{\"shipmentId\": \"{{shipmentId}}\", \"orderId\": \"{{secondOrderId}}\", \"quantity\": 25}",
           "options": {
             "raw": {
               "language": "json"
@@ -1414,7 +1581,7 @@
         "url": "{{baseUrl}}/api/shipment-items",
         "body": {
           "mode": "raw",
-          "raw": "{\"shipmentId\": \"{{shipmentId}}\", \"orderId\": \"{{orderId}}\", \"quantity\": 0}",
+          "raw": "{\"shipmentId\": \"{{shipmentId}}\", \"orderId\": \"{{secondOrderId}}\", \"quantity\": 0}",
           "options": {
             "raw": {
               "language": "json"
@@ -1509,31 +1676,6 @@
           }
         ],
         "url": "{{baseUrl}}/api/orders/{{orderId}}"
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"Статус 409\", () => pm.response.to.have.status(409));",
-              "pm.test(\"Сообщение об ошибке\", () => pm.expect(pm.response.json().error).to.be.a(\"string\").and.not.empty);"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "Нельзя удалить отгрузку с позицией",
-      "request": {
-        "method": "DELETE",
-        "header": [
-          {
-            "key": "Accept",
-            "value": "application/json"
-          }
-        ],
-        "url": "{{baseUrl}}/api/shipments/{{shipmentId}}"
       },
       "event": [
         {
@@ -1649,7 +1791,7 @@
       ]
     },
     {
-      "name": "Очистка: удалить позицию",
+      "name": "Позиция: удалить дополнительную строку",
       "request": {
         "method": "DELETE",
         "header": [
@@ -1673,7 +1815,108 @@
       ]
     },
     {
-      "name": "Очистка: удалить отгрузку",
+      "name": "Позиция: нельзя удалить последнюю строку",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/shipment-items/{{firstItemId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Статус 409\", () => pm.response.to.have.status(409));",
+              "pm.test(\"Сообщение об ошибке\", () => pm.expect(pm.response.json().error).to.be.a(\"string\").and.not.empty);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Вторая отгрузка для проверки переноса",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/shipments",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"number\": \"API-2-{{runTag}}\", \"shippedAt\": \"2026-11-05\", \"notes\": \"Проверка нескольких товаров\", \"firstItem\": {\"orderId\": \"{{secondOrderId}}\", \"quantity\": 20}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Статус 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"secondShipmentId\", pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Позиция: нельзя перенести последнюю строку",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/shipment-items/{{firstItemId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"shipmentId\": \"{{secondShipmentId}}\", \"orderId\": \"{{orderId}}\", \"quantity\": 20}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Статус 409\", () => pm.response.to.have.status(409));",
+              "pm.test(\"Сообщение об ошибке\", () => pm.expect(pm.response.json().error).to.be.a(\"string\").and.not.empty);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Очистка: удалить первую отгрузку целиком",
       "request": {
         "method": "DELETE",
         "header": [
@@ -1683,6 +1926,79 @@
           }
         ],
         "url": "{{baseUrl}}/api/shipments/{{shipmentId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Статус 204\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Удалена и первая позиция",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/shipment-items/{{firstItemId}}/exists"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Позиция удалена вместе с отгрузкой\", () => pm.expect(pm.response.json().exists).to.eql(false));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Очистка: удалить вторую отгрузку целиком",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/shipments/{{secondShipmentId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Статус 204\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Очистка: удалить второй заказ",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/orders/{{secondOrderId}}"
       },
       "event": [
         {
