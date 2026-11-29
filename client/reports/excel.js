@@ -24,11 +24,18 @@ export async function makeExcel(report) {
   for (const { kind, cells } of [{ kind: "header", cells: columnLabels }, ...reportRows(report)]) {
     const row = sheet.addRow(cells);
     if (kind === "group") sheet.mergeCells(row.number, 1, row.number, 5);
-    row.height = kind === "header" ? 29 : 19;
+    if (kind === "header") row.height = 29;
+    else if (kind === "detail") {
+      const lines = cells[0].split("\n").reduce((count, part) => count + Math.max(1, Math.ceil(part.length / 35)), 0);
+      row.height = Math.max(19, lines * 15 + 4);
+    } else row.height = 19;
     for (let index = 1; index <= 5; index += 1) {
       const cell = row.getCell(index);
       cell.font = { name: "Calibri", size: 11, bold: kind !== "detail", color: { argb: "FF162636" } };
-      cell.alignment = { vertical: "middle", horizontal: index === 1 ? "left" : "right", wrapText: kind === "header" };
+      cell.alignment = {
+        vertical: "middle", horizontal: index === 1 || kind === "group" ? "left" : "right",
+        wrapText: kind === "header" || kind === "detail" && index === 1,
+      };
       if (fills[kind]) cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: `FF${fills[kind]}` } };
       if (typeof cell.value === "number") cell.numFmt = index === 2 ? "#,##0.00" : "#,##0";
     }

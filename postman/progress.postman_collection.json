@@ -1,13 +1,13 @@
 {
   "info": {
-    "name": "Прогресс — ЛР 8",
+    "name": "Прогресс — ЛР 9",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Проверки входа, ролей и паролей, затем сценарии поставок из ЛР №7. Запускайте на отдельной учебной базе."
+    "description": "Сценарии поставок и аккаунтов, проверка аналитики и сохранения нескольких позиций. Запускайте на отдельной учебной базе."
   },
   "variable": [
     {
       "key": "baseUrl",
-      "value": "http://127.0.0.1:3008"
+      "value": "http://127.0.0.1:3009"
     },
     {
       "key": "adminEmail",
@@ -54,6 +54,30 @@
             "exec": [
               "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
               "pm.test(\"Сервер готов\", () => pm.expect(pm.response.json()).to.eql({status: \"ok\"}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Гость: аналитика закрыта",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/analytics?year=2026"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Статус 401\", () => pm.response.to.have.status(401));"
             ]
           }
         }
@@ -374,8 +398,84 @@
             "exec": [
               "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
               "const cookie = pm.response.headers.get(\"Set-Cookie\");",
-              "pm.test(\"Выдан JWT в HttpOnly cookie\", () => { pm.expect(cookie).to.match(/^progress_lab8_session=[^.]+\\.[^.]+\\.[^;]+;/); pm.expect(cookie).to.include(\"HttpOnly\"); pm.expect(cookie).to.include(\"SameSite=Strict\"); });",
+              "pm.test(\"Выдан JWT в HttpOnly cookie\", () => { pm.expect(cookie).to.match(/^progress_lab9_session=[^.]+\\.[^.]+\\.[^;]+;/); pm.expect(cookie).to.include(\"HttpOnly\"); pm.expect(cookie).to.include(\"SameSite=Strict\"); });",
               "pm.test(\"Вход выполнен как читатель\", () => pm.expect(pm.response.json().user.role).to.eql(\"reader\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Читатель: аналитика за учебный год",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/analytics?year=2026"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+              "const report = pm.response.json();",
+              "pm.test(\"Единые итоги по графику и товарам\", () => { pm.expect(report.monthly.length).to.eql(12); pm.expect(report.monthly.reduce((s, n) => s + n, 0)).to.eql(report.totals.fact); pm.expect(report.groups.reduce((s, p) => s + p.plan, 0)).to.eql(report.totals.plan); });",
+              "pm.test(\"Итоги исходной базы\", () => pm.expect(report.totals).to.eql({plan: 3600, fact: 1400, variance: -2200}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Аналитика: несуществующий год",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/analytics?year=0000"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Статус 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Аналитика: пустой период",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/analytics?year=2025"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Нет заказов и отгрузок\", () => { const report = pm.response.json(); pm.expect(report.groups).to.eql([]); pm.expect(report.totals).to.eql({plan:0,fact:0,variance:0}); });"
             ]
           }
         }
@@ -3876,6 +3976,222 @@
             "exec": [
               "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
               "pm.test(\"Удаление подтверждено\", () => pm.expect(pm.response.json().exists).to.eql(false));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Отгрузка: отрицательное количество во второй строке",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/shipments",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"number\": \"ЛР9-{{runTag}}\", \"shippedAt\": \"2026-09-05\", \"notes\": \"Состав из двух позиций\", \"items\": [{\"orderId\": 1, \"quantity\": 7}, {\"orderId\": 2, \"quantity\": -1}]}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Статус 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Отгрузка: отсутствующий заказ во второй строке",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/shipments",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"number\": \"ЛР9-{{runTag}}\", \"shippedAt\": \"2026-09-05\", \"notes\": \"Состав из двух позиций\", \"items\": [{\"orderId\": 1, \"quantity\": 7}, {\"orderId\": 2147483647, \"quantity\": 11}]}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Статус 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Отгрузка: после ошибок запись отсутствует",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/shipments?number=ЛР9-{{runTag}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Ошибочный состав не сохранён\", () => pm.expect(pm.response.json().total).to.eql(0));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Отгрузка: создать документ с двумя позициями",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/shipments",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"number\": \"ЛР9-{{runTag}}\", \"shippedAt\": \"2026-09-05\", \"notes\": \"Состав из двух позиций\", \"items\": [{\"orderId\": 1, \"quantity\": 7}, {\"orderId\": 2, \"quantity\": 11}]}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Статус 201\", () => pm.response.to.have.status(201));",
+              "const result = pm.response.json();",
+              "pm.collectionVariables.set(\"multiShipment\", result.id);",
+              "pm.test(\"Обе строки сохранены\", () => pm.expect(result.items.map(row => row.quantity).sort((a, b) => a - b)).to.eql([7, 11]));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Аналитика: факт вырос на 18 штук",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/analytics?year=2026"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+              "const report = pm.response.json();",
+              "pm.test(\"Сдвиг виден в сентябре и в сумме\", () => { pm.expect(report.monthly[8]).to.eql(18); pm.expect(report.totals).to.eql({plan:3600,fact:1418,variance:-2182}); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Удаление тестовой отгрузки с обеими позициями",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/shipments/{{multiShipment}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Статус 204\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Аналитика: исходные итоги восстановлены",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/analytics?year=2026"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+              "const report = pm.response.json();",
+              "pm.test(\"Единые итоги по графику и товарам\", () => { pm.expect(report.monthly.length).to.eql(12); pm.expect(report.monthly.reduce((s, n) => s + n, 0)).to.eql(report.totals.fact); pm.expect(report.groups.reduce((s, p) => s + p.plan, 0)).to.eql(report.totals.plan); });",
+              "pm.test(\"Итоги исходной базы\", () => pm.expect(report.totals).to.eql({plan: 3600, fact: 1400, variance: -2200}));"
             ]
           }
         }

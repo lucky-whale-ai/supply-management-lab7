@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict 40ZacZEGiKEJoDowm9pCmnhrw2heCOjEPOxtaON8AxabgMoiKGIMvbvYCweYpmB
+\restrict CsfFqsiSBY9BYm4QMH0Ig5FOcfqIIL5gNBGJxZSMh3dFC8IUqm7Rp2y41OQyxNb
 
 -- Dumped from database version 17.11
 -- Dumped by pg_dump version 17.11
@@ -489,4 +489,4 @@ ALTER TABLE ONLY public.shipment_items
 -- PostgreSQL database dump complete
 --
 
-\unrestrict 40ZacZEGiKEJoDowm9pCmnhrw2heCOjEPOxtaON8AxabgMoiKGIMvbvYCweYpmB
+\unrestrict CsfFqsiSBY9BYm4QMH0Ig5FOcfqIIL5gNBGJxZSMh3dFC8IUqm7Rp2y41OQyxNb
