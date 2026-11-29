@@ -4,6 +4,7 @@ import { Product, Order, Shipment, ShipmentItem } from "./models.js";
 import { httpError } from "./errors.js";
 import { normalizeBody, positiveInteger } from "./validation.js";
 import { listOptions } from "./query.js";
+import { requireAdmin, requireUser } from "./session.js";
 
 const orderInclude = [{ model: Product, as: "product" }];
 const itemInclude = [{ model: Shipment, as: "shipment" }, { model: Order, as: "order", include: orderInclude }];
@@ -119,6 +120,7 @@ export const api = Router();
 api.get("/health", (req, res) => res.json({ status: "ok" }));
 for (const [resource, config] of Object.entries(resources)) {
   const router = Router();
+  router.use(requireUser);
   router.get("/", async (req, res) => {
     const { page, pageSize, ...options } = listOptions(resource, req.query);
     const result = await config.model.findAndCountAll({ ...options, include: config.include, subQuery: false });
@@ -129,14 +131,14 @@ for (const [resource, config] of Object.entries(resources)) {
     res.json({ exists: Boolean(record) });
   });
   router.get("/:id", async (req, res) => res.json(await requireRecord(config, positiveInteger(req.params.id), true)));
-  router.post("/", async (req, res) => {
+  router.post("/", requireAdmin, async (req, res) => {
     if (resource === "shipments") return res.status(201).json(await createShipment(req.body));
     const values = normalizeBody(req.body, config.fields);
     await checkReferences(config.references, values);
     const record = await config.model.create(values);
     res.status(201).json(await requireRecord(config, record.id, true));
   });
-  router.put("/:id", async (req, res) => {
+  router.put("/:id", requireAdmin, async (req, res) => {
     const id = positiveInteger(req.params.id);
     if (resource === "shipment-items") return res.json(await changePosition(id, normalizeBody(req.body, config.fields)));
     const record = await requireRecord(config, id);
@@ -145,7 +147,7 @@ for (const [resource, config] of Object.entries(resources)) {
     await record.update(values);
     res.json(await requireRecord(config, record.id, true));
   });
-  router.delete("/:id", async (req, res) => {
+  router.delete("/:id", requireAdmin, async (req, res) => {
     const id = positiveInteger(req.params.id);
     if (resource === "shipments") {
       await deleteShipment(id);
