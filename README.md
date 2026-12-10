@@ -26,10 +26,16 @@ npm start
 ## Устройство
 
 ```text
+server/index.js        запуск Express и подключение маршрутов к /api
+server/routes.js       адреса четырёх разделов API
+server/routes/         HTTP-методы и пути для каждой сущности
+server/controllers/    обработчики товаров, заказов, отгрузок и позиций
+server/models/         поля и проверки каждой модели
+server/models.js       связи моделей и их экспорты
 server/database.js     подключение Sequelize к PostgreSQL
-server/models.js       четыре модели, связи и проверки значений
-server/routes.js       CRUD и проверка существования записей
+server/records.js      общие операции чтения и проверки ссылок
 server/query.js        пагинация, сортировка, фильтры и поиск
+server/validation.js   проверка параметров и полей запроса
 server/seed.js         начальное заполнение базы
 client/store/          данные и запросы Redux
 client/pages/          списки, формы и подробный просмотр
@@ -37,6 +43,9 @@ client/entities.js     поля и подписи четырёх раздело�
 public/styles/         общие стили, расположение блоков, компоненты
 postman/               коллекция запросов
 ```
+
+Для запроса `GET /api/products` маршрут находится в `server/routes/products.js`,
+а обработчик списка — в `server/controllers/products.js`.
 
 В заказе указан один товар. Отгрузка состоит из позиций; каждая позиция
 ссылается на заказ и содержит фактическое количество. Поэтому одна отгрузка
