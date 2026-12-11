@@ -5,8 +5,6 @@ import { fileURLToPath } from "node:url";
 import { sequelize } from "./database.js";
 import { api } from "./routes.js";
 import { errorHandler, httpError } from "./errors.js";
-import { auth } from "./auth.js";
-import { users } from "./user-routes.js";
 import { checkJwtSecret } from "./session.js";
 
 const port = Number(process.env.PORT || 3008);
@@ -29,8 +27,6 @@ app.use("/api", (req, res, next) => {
   next();
 });
 app.use(express.json({ limit: "32kb" }));
-app.use("/api/auth", auth);
-app.use("/api/users", users);
 app.use("/api", api);
 app.use(express.static(publicDir));
 app.get(/.*/, (req, res) => res.sendFile(path.join(publicDir, "index.html")));

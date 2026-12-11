@@ -1,6 +1,6 @@
 import jwt from "jsonwebtoken";
 import { httpError } from "./errors.js";
-import { User } from "./user.js";
+import { User } from "./models/user.js";
 
 const cookieName = "progress_lab8_session";
 const lifetime = 60 * 60;

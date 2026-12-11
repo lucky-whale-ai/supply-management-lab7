@@ -93,10 +93,11 @@ GET /api/products?page=1&pageSize=5&q=труба&minPrice=1&maxPrice=2&sort=pric
 
 ## Где смотреть код
 
-- `server/auth.js` — регистрация и операции с паролем.
+- `server/routes.js` подключает все разделы к `/api`. В `server/routes/` находятся пути, методы и проверки доступа для каждого раздела.
+- `server/controllers/` — обработчики товаров, заказов, отгрузок, позиций, входа и управления аккаунтами.
+- `server/models/` — модели Sequelize по отдельным файлам. Связи товаров, заказов и отгрузок заданы в `server/models.js`.
 - `server/session.js` — JWT и проверка роли.
-- `server/user-routes.js` — управление аккаунтами.
-- `server/routes.js` и `server/query.js` — API поставок.
+- `server/query.js` — параметры списка, сортировка, фильтры и поиск.
 - `client/pages/AuthPage.jsx`, `Account.jsx`, `Users.jsx` — новые страницы.
 - `client/store/session.js` — текущий аккаунт в Redux.
 

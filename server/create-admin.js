@@ -1,5 +1,5 @@
 import { sequelize } from "./database.js";
-import { User, lockAdministratorChanges } from "./user.js";
+import { User, lockAdministratorChanges } from "./models/user.js";
 import { createRecoveryCode, hashPassword } from "./credentials.js";
 import { normalizeEmail, validEmail, validPassword, passwordHint } from "../shared/account.js";
 

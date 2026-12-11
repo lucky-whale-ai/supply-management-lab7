@@ -1,6 +1,6 @@
 import { sequelize } from "./database.js";
 import { Product, Order, Shipment, ShipmentItem } from "./models.js";
-import "./user.js";
+import "./models/user.js";
 
 const goods = [
   ["Болт М10", "0.12", "Крепёжный болт с метрической резьбой М10."],

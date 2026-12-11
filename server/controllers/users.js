@@ -1,10 +1,9 @@
-import { Router } from "express";
-import { sequelize } from "./database.js";
-import { httpError } from "./errors.js";
-import { endSession, requireAdmin, requireUser } from "./session.js";
-import { User, lockAdministratorChanges, publicUser } from "./user.js";
-import { positiveInteger } from "./validation.js";
-import { roles } from "../shared/account.js";
+import { sequelize } from "../database.js";
+import { httpError } from "../errors.js";
+import { endSession } from "../session.js";
+import { User, lockAdministratorChanges, publicUser } from "../models/user.js";
+import { positiveInteger } from "../validation.js";
+import { roles } from "../../shared/account.js";
 
 async function changeUser(req, role) {
   const id = positiveInteger(req.params.id);
@@ -27,22 +26,19 @@ async function changeUser(req, role) {
   });
 }
 
-export const users = Router();
-users.use(requireUser, requireAdmin);
-
-users.get("/", async (req, res) => {
+export async function list(req, res) {
   const list = await User.findAll({ attributes: ["id", "email", "role"], order: [["id", "ASC"]] });
   res.json({ users: list });
-});
+}
 
-users.put("/:id/role", async (req, res) => {
+export async function changeRole(req, res) {
   const role = req.body?.role;
   if (typeof role !== "string" || !Object.hasOwn(roles, role)) throw httpError(400, "Укажите допустимую роль.");
   res.json({ user: await changeUser(req, role) });
-});
+}
 
-users.delete("/:id", async (req, res) => {
+export async function remove(req, res) {
   await changeUser(req);
   if (Number(req.params.id) === req.user.id) endSession(res);
   res.status(204).end();
-});
+}

@@ -1,17 +1,10 @@
-import { Router } from "express";
-import { rateLimit } from "express-rate-limit";
 import { UniqueConstraintError } from "sequelize";
-import { sequelize } from "./database.js";
-import { createRecoveryCode, hashPassword, matchesPassword, matchesRecoveryCode } from "./credentials.js";
-import { httpError } from "./errors.js";
-import { endSession, requireUser, startSession } from "./session.js";
-import { User, publicUser } from "./user.js";
-import { normalizeEmail, normalizeRecoveryCode, passwordHint, validEmail, validPassword } from "../shared/account.js";
-
-const limitAttempts = rateLimit({
-  windowMs: 15 * 60 * 1000, limit: 40, standardHeaders: "draft-8", legacyHeaders: false,
-  message: { error: "Слишком много запросов. Попробуйте позже." },
-});
+import { sequelize } from "../database.js";
+import { createRecoveryCode, hashPassword, matchesPassword, matchesRecoveryCode } from "../credentials.js";
+import { httpError } from "../errors.js";
+import { endSession, startSession } from "../session.js";
+import { User, publicUser } from "../models/user.js";
+import { normalizeEmail, normalizeRecoveryCode, passwordHint, validEmail, validPassword } from "../../shared/account.js";
 
 function emailField(body) {
   const email = normalizeEmail(body?.email);
@@ -37,9 +30,7 @@ async function withCurrentPassword(req, update) {
   });
 }
 
-export const auth = Router();
-
-auth.post("/register", limitAttempts, async (req, res) => {
+export async function register(req, res) {
   const email = emailField(req.body);
   const password = newPasswordField(req.body);
   const recovery = createRecoveryCode();
@@ -52,9 +43,9 @@ auth.post("/register", limitAttempts, async (req, res) => {
     if (error instanceof UniqueConstraintError) throw httpError(409, "Аккаунт с таким адресом уже существует.");
     throw error;
   }
-});
+}
 
-auth.post("/login", limitAttempts, async (req, res) => {
+export async function login(req, res) {
   const email = emailField(req.body);
   const password = req.body?.password;
   if (!validPassword(password)) throw httpError(400, passwordHint);
@@ -63,16 +54,18 @@ auth.post("/login", limitAttempts, async (req, res) => {
   if (!user || !correct) throw httpError(401, "Неверная почта или пароль.");
   startSession(res, user);
   res.json({ user: publicUser(user) });
-});
+}
 
-auth.get("/me", requireUser, (req, res) => res.json({ user: publicUser(req.user) }));
+export function me(req, res) {
+  res.json({ user: publicUser(req.user) });
+}
 
-auth.post("/logout", (req, res) => {
+export function logout(req, res) {
   endSession(res);
   res.status(204).end();
-});
+}
 
-auth.post("/password", requireUser, limitAttempts, async (req, res) => {
+export async function changePassword(req, res) {
   const password = newPasswordField(req.body);
   await withCurrentPassword(req, async (user, transaction) => {
     if (password === req.body.currentPassword) throw httpError(400, "Введите новый пароль.");
@@ -80,15 +73,15 @@ auth.post("/password", requireUser, limitAttempts, async (req, res) => {
   });
   endSession(res);
   res.status(204).end();
-});
+}
 
-auth.post("/recovery-code", requireUser, limitAttempts, async (req, res) => {
+export async function replaceRecoveryCode(req, res) {
   const recovery = createRecoveryCode();
   await withCurrentPassword(req, (user, transaction) => user.update({ recoveryCodeHash: recovery.hash }, { transaction }));
   res.json({ recoveryCode: recovery.code });
-});
+}
 
-auth.post("/reset-password", limitAttempts, async (req, res) => {
+export async function resetPassword(req, res) {
   const email = emailField(req.body);
   const password = newPasswordField(req.body);
   const code = normalizeRecoveryCode(req.body?.recoveryCode);
@@ -103,4 +96,4 @@ auth.post("/reset-password", limitAttempts, async (req, res) => {
   });
   endSession(res);
   res.json({ recoveryCode: recovery.code });
-});
+}
